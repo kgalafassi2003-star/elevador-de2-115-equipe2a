@@ -1,0 +1,5 @@
+QUARTUS_VERSION = "18.1"
+
+# Revisions
+
+PROJECT_REVISION = "elevador_de2_115"

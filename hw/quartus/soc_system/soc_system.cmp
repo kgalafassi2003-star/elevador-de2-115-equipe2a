@@ -1,0 +1,25 @@
+	component soc_system is
+		port (
+			andar_sensores  : in  std_logic_vector(4 downto 0) := (others => 'X'); -- sensores
+			botoes_btn      : in  std_logic_vector(4 downto 0) := (others => 'X'); -- btn
+			clk_clk         : in  std_logic                    := 'X';             -- clk
+			fumaca_sensores : in  std_logic_vector(4 downto 0) := (others => 'X'); -- sensores
+			fumaca_alarme   : out std_logic;                                       -- alarme
+			hex_export      : out std_logic_vector(7 downto 0);                    -- export
+			lcd_data        : out std_logic_vector(7 downto 0);                    -- data
+			lcd_rs          : out std_logic;                                       -- rs
+			lcd_rw          : out std_logic;                                       -- rw
+			lcd_en          : out std_logic;                                       -- en
+			lcd_on          : out std_logic;                                       -- on
+			motor_pwm_out   : out std_logic;                                       -- pwm_out
+			motor_dir_a     : out std_logic;                                       -- dir_a
+			motor_dir_b     : out std_logic;                                       -- dir_b
+			motor_enable    : out std_logic;                                       -- enable
+			porta_sensores  : in  std_logic_vector(4 downto 0) := (others => 'X'); -- sensores
+			reset_reset_n   : in  std_logic                    := 'X';             -- reset_n
+			rs232_RXD       : in  std_logic                    := 'X';             -- RXD
+			rs232_TXD       : out std_logic;                                       -- TXD
+			trava_travas    : out std_logic_vector(4 downto 0)                     -- travas
+		);
+	end component soc_system;
+
