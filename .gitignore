@@ -1,0 +1,35 @@
+# Quartus Prime temporarios e caches de sintese
+db/
+incremental_db/
+simulation/
+greybox_tmp/
+*.qws
+*.cmp.rdb
+*.rpt.htm
+*.smsg
+*.summary
+*.done
+*.jdi
+*.pin
+*.sld
+*.qdf
+sopc_builder_log.txt
+
+# ModelSim biblioteca compilada e dumps temporarios
+tests/work/
+tests/evidencias/*.vcd
+tests/transcript
+vsim.wlf
+wlft*
+
+# Objetos intermediarios C / Nios II (mantem .elf final pronto para gravacao)
+**/obj/
+*.o
+*.d
+*.map
+*.objdump
+sw/teste_pc/test_elevador.exe
+
+# Pacotes ZIP antigos / gerados para upload
+*.zip
+!docs/Relatorio_Equipe2A_Overleaf.zip
