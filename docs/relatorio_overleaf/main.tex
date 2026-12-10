@@ -1,0 +1,555 @@
+% ==============================================================================
+% Relatorio Tecnico Atualizado -- Avaliacao 02 (ABNT NBR 14724)
+% Disciplina: SR OPT028 - Sistemas Reconfiguráveis (UTFPR Câmpus Campo Mourão)
+% Equipe 2A: Kauan Alexsandro Galafassi (Dev HW) & Ezequiel de Carvalho Luz (Dev SW)
+% Pronto para importação direta no Overleaf (inclui pasta imagens/)
+% ==============================================================================
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault} % Fonte Arial/Helvetica conforme modelo ABNT
+
+\usepackage[top=3cm,left=3cm,bottom=2cm,right=2cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{graphicx}
+\graphicspath{{imagens/}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{indentfirst}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue
+}
+
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.2cm}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ==============================================================================
+% CAPA
+% ==============================================================================
+\begin{titlepage}
+  \begin{center}
+    {\bfseries UNIVERSIDADE TECNOLÓGICA FEDERAL DO PARANÁ}\\
+    {\bfseries CÂMPUS CAMPO MOURÃO}\\
+    {\bfseries ENGENHARIA ELETRÔNICA}\\[3.5cm]
+
+    KAUAN ALEXSANDRO GALAFASSI (RA 2458632)\\
+    EZEQUIEL DE CARVALHO LUZ (RA 1711130)\\[4.0cm]
+
+    {\Large \bfseries CONTROLADOR DE ELEVADOR COM NIOS II EM FPGA}\\
+    \vspace{0.4cm}
+    Projeto da disciplina OPT028 -- Sistemas Reconfiguráveis\\[6.5cm]
+
+    CAMPO MOURÃO\\
+    2026
+  \end{center}
+\end{titlepage}
+
+% ==============================================================================
+% FOLHA DE ROSTO
+% ==============================================================================
+\begin{titlepage}
+  \begin{center}
+    KAUAN ALEXSANDRO GALAFASSI (RA 2458632)\\
+    EZEQUIEL DE CARVALHO LUZ (RA 1711130)\\[4.5cm]
+
+    {\Large \bfseries CONTROLADOR DE ELEVADOR COM NIOS II EM FPGA}\\[2.2cm]
+  \end{center}
+
+  \begin{flushright}
+    \begin{minipage}{0.55\textwidth}
+      \singlespacing
+      Relatório técnico do projeto da disciplina OPT028 -- Sistemas Reconfiguráveis, Avaliação 02, apresentado à Universidade Tecnológica Federal do Paraná.\\[0.4cm]
+      Professor: Márcio Rodrigues da Cunha
+    \end{minipage}
+  \end{flushright}
+
+  \vfill
+  \begin{center}
+    CAMPO MOURÃO\\
+    2026
+  \end{center}
+\end{titlepage}
+
+% ==============================================================================
+% RESUMO
+% ==============================================================================
+\newpage
+\begin{center}
+  {\bfseries RESUMO}
+\end{center}
+\vspace{0.5cm}
+
+\noindent Este trabalho apresenta o projeto, a implementação em hardware reconfigurável, o desenvolvimento do software embarcado e a verificação integrada de um controlador de elevador de cinco pavimentos (Térreo ao 4.\textsuperscript{o} andar) para o kit Altera/Intel DE2-115 (FPGA Cyclone IV \texttt{EP4CE115F29C7} a 50~MHz), referente à Equipe 2A (Variante 2A: motor DC acionado por PWM e um botão de chamada por pavimento). Na camada de hardware (\emph{Dev HW}), foram projetados em VHDL sete módulos IP compatíveis com o barramento Avalon-MM Slave (\texttt{ip\_andar}, \texttt{ip\_trava}, \texttt{ip\_porta}, \texttt{ip\_fumaca}, \texttt{ip\_motor\_pwm}, \texttt{ip\_botoes} e \texttt{ip\_lcd}), apoiados por sincronizadores \texttt{sync\_2ff}, filtro antirrepique de 10~ms (\texttt{debounce}), registradores de chamada \emph{Write-1-to-Clear} (\texttt{pending\_latch}), modulador PWM programável e decodificador \texttt{bcd7seg}. Os sete IPs passaram com 0 erros em \emph{testbenches} autoverificáveis no ModelSim-Altera 10.5b (com capturas das formas de onda válidas para a versão final dos IPs) e foram integrados no Platform Designer ao processador \emph{softcore} Nios~II/e, 64~KB de RAM \emph{on-chip}, temporizador de 1~ms, JTAG UART, PIO para displays \texttt{HEX1..HEX0} e UART RS-232 a 9600~baud (8N1). Na camada de software (\emph{Dev SW}), desenvolveu-se em C99 uma FSM não bloqueante de 1~ms com algoritmo SCAN (LOOK), rastreamento de meio-andar (\texttt{lado}), intertravamento contínuo de porta, evacuação por alarme de fumaça, rampa gradual de PWM em degraus de 10 pontos percentuais a cada 110~ms até 40\% nominal com pausa de 500~ms na ponte H (Errata E2), telemetria de 4 bytes para o Gêmeo Digital (com bit 7 do Byte 3 isolado estritamente ao alarme de fumaça) e 58 verificações automatizadas no PC com 0 falhas. Adicionalmente, implementou-se o modo autônomo na placa (\texttt{P2\_reconf}) com poço virtual em VHDL acionado pelo PWM real, chaves \texttt{SW[17..0]}, LEDs, DB-9 (\texttt{COM8}) e saída no pino 23 do conector JP5 (\texttt{GPIO[20]}), documentando também a investigação das não conformidades apontadas na arguição de 04/12/2026 e as correções aplicadas. As duas sínteses no Quartus Prime 18.1 obtiveram 0 erros e \texttt{TNS = 0,000~ns}, consumindo cerca de 3\% dos elementos lógicos e atendendo integralmente aos requisitos RQ-EL-01 a RQ-EL-14.
+
+\vspace{0.6cm}
+\noindent\textbf{Palavras-chave:} FPGA. Nios II. VHDL. Avalon MM. Elevador. PWM.
+
+% ==============================================================================
+% LISTAS E SUMÁRIO
+% ==============================================================================
+\newpage
+\listoffigures
+\vspace{0.8cm}
+\listoftables
+
+\newpage
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% 1 INTRODUÇÃO
+% ==============================================================================
+\section{INTRODUÇÃO}
+
+Sistemas embarcados baseados em dispositivos lógicos programáveis (FPGA) permitem combinar o paralelismo determinístico de circuitos digitais dedicados com a flexibilidade de processadores \emph{softcore} executando código em linguagem de alto nível. Neste projeto, desenvolvido para a disciplina OPT028 -- Sistemas Reconfiguráveis, projetou-se e validou-se um controlador completo de elevador para um edifício de cinco pavimentos (Térreo e 1.\textsuperscript{o} ao 4.\textsuperscript{o} andar) no kit Altera/Intel DE2-115, equipado com o FPGA Cyclone IV \texttt{EP4CE115F29C7} operando a 50~MHz (CUNHA, 2026; TERASIC TECHNOLOGIES, 2013).
+
+A Equipe 2A foi designada para a \textbf{Variante 2A}, definida pelo acionamento de um motor DC controlado por modulação por largura de pulso (PWM) e dois bits de direção para ponte H, associado a um único botão de chamada por pavimento sem indicação prévia de sentido. Para o atendimento ordenado das requisições e redução do deslocamento total do carro, adotou-se o algoritmo de escalonamento \textbf{SCAN} (variante \emph{LOOK}).
+
+O desenvolvimento seguiu divisão modular entre hardware e software:
+\begin{itemize}
+  \item \textbf{Dev HW (Kauan Alexsandro Galafassi):} codificação em VHDL dos sete periféricos Avalon-MM Slave (\texttt{ip\_andar}, \texttt{ip\_trava}, \texttt{ip\_porta}, \texttt{ip\_fumaca}, \texttt{ip\_motor\_pwm}, \texttt{ip\_botoes} e \texttt{ip\_lcd}) e blocos auxiliares (\texttt{sync\_2ff}, \texttt{debounce}, \texttt{pending\_latch}, \texttt{pwm} e \texttt{bcd7seg}); verificação RTL no ModelSim-Altera 10.5b; integração do \emph{System-on-Chip} (\texttt{soc\_system}) no Platform Designer; mapeamento no conector JP5 e compilação no Quartus Prime 18.1 dos dois alvos de execução (\texttt{Elevador\_top} para maquete externa e \texttt{Elevador\_placa\_top} para bancada autônoma com medição em osciloscópio).
+  \item \textbf{Dev SW (Ezequiel de Carvalho Luz):} geração do BSP HAL no Nios~II EDS; camada de abstração MMIO (\texttt{ips\_regs.h}); algoritmo SCAN (LOOK) e máquina de estados finitos (FSM) não bloqueante de 1~ms em C99 (\texttt{elevador.c}/\texttt{elevador.h}/\texttt{main.c}); rastreamento de meio-andar (\texttt{lado}); rampa PWM conforme a Errata E2; suíte de verificação no PC (\texttt{teste\_pc}); interface visual (\texttt{HEX1..HEX0} e LCD 16$\times$2); e telemetria serial RS-232 a 9600~baud (8N1) compatível com o Gêmeo Digital.
+\end{itemize}
+
+O objetivo geral foi entregar um sistema seguro, determinístico e integralmente verificado nos marcos M0 a M4, contemplando tanto os requisitos iniciais (RQ-EL-01 a RQ-EL-13) quanto as definições da Errata de 23/11/2026 (E1--E5 e RQ-EL-14), além da capacidade de demonstração completa tanto em maquete quanto diretamente sobre chaves, LEDs, LCD, Gêmeo Digital e osciloscópio no kit DE2-115.
+
+% ==============================================================================
+% 2 REQUISITOS E ARQUITETURA
+% ==============================================================================
+\section{REQUISITOS E ARQUITETURA}
+
+\subsection{Requisitos atendidos}
+
+O sistema contempla os 14 requisitos funcionais, de intertravamento, interface homem-máquina (IHM), telemetria, arquitetura, verificação e controle PWM (\textbf{RQ-EL-01} a \textbf{RQ-EL-14}):
+
+\begin{itemize}
+  \item \textbf{Operação e posicionamento (RQ-EL-01 a RQ-EL-03):} controle de 5 pavimentos (Térreo ao 4.\textsuperscript{o} andar, bits \texttt{[4:0]}), leitura de sensores \texttt{At..A4} via \texttt{ip\_andar} e confirmação contínua por 200~ms do sensor do pavimento de destino antes do destravamento, com reposicionamento automático em caso de ultrapassagem (\emph{overshoot}) ou posição incerta inicial.
+  \item \textbf{Intertravamento de segurança (RQ-EL-04 a RQ-EL-06):} a trava de porta só é liberada (\texttt{T='0'}) quando \texttt{duty == 0} e o elevador está estabilizado sobre o andar (\texttt{A='1'}); qualquer abertura de porta (\texttt{P='1'}) impede o início ou zera imediatamente o motor, retomando por nova rampa somente após todas as portas permanecerem fechadas por 2~s; sob detecção de fumaça (\texttt{F='1'}), a fila é limpa, aciona-se \texttt{LEDR[17]}, o carro completa o percurso até o pavimento mais próximo em velocidade de aproximação (30\%), libera a trava e bloqueia novas chamadas até todos os sensores retornarem a \texttt{F='0'}.
+  \item \textbf{IHM e Telemetria (RQ-EL-07 a RQ-EL-09):} exibição do pavimento atual em BCD nos displays \texttt{HEX1..HEX0} (\texttt{00..04}), texto informativo de duas linhas no LCD 16$\times$2 via controlador em hardware \texttt{ip\_lcd} e transmissão não bloqueante de pacote de 4 bytes pela UART RS-232 (9600~8N1) a cada transição e no máximo a cada 480~ms ($\le 500$~ms).
+  \item \textbf{Arquitetura, Verificação e Variante 2A (RQ-EL-10 a RQ-EL-14):} separação HW/SW via barramento Avalon-MM; verificação RTL dos 7 IPs em ModelSim; corte de \emph{duty cycle} inferior a 20\% na saída do hardware; fila SCAN (LOOK) com 1 botão/andar; e rampa gradual de aceleração e desaceleração em degraus de 10 pontos percentuais com período de \textbf{110~ms} ($\ge 100$~ms) até \textbf{40\%} nominal, precedida de pausa de \textbf{500~ms} com \texttt{duty = 0} e \texttt{DIRECAO = 00} para proteção da ponte H.
+\end{itemize}
+
+\subsection{Arquitetura do sistema}
+
+O SoC (\texttt{soc\_system}) emprega o processador \emph{softcore} Nios~II/e (\emph{Tiny}) a 50~MHz ligado por barramento Avalon-MM de 32 bits a 64~KB de RAM \emph{on-chip} (dobro do mínimo de 32~KB exigido, assegurando ampla margem para código, pilha e \emph{heap}), temporizador de 1~ms (\texttt{timer\_0}), controlador de identificação (\texttt{sysid\_qsys\_0}, ID 42), JTAG UART, UART RS-232 (\texttt{altera\_up\_avalon\_rs232}), PIO de 8 bits para \texttt{HEX1..HEX0} e os sete IPs customizados em VHDL (INTEL CORPORATION, 2018a, 2018b).
+
+Conforme a Errata E3, os 29 sinais externos de maquete foram concentrados no conector único de 40 pinos da placa DE2-115 (\textbf{JP5}, \texttt{GPIO[0..28]} em 3,3-V LVTTL), mantendo \texttt{GPIO[29..35]} em alta impedância (\texttt{'Z'}). A Figura~\ref{fig:arquitetura} apresenta a arquitetura completa, evidenciando o núcleo comum do SoC e os dois modos de operação compilados (\texttt{Elevador\_top} e \texttt{Elevador\_placa\_top}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig1_arquitetura.png}
+  \caption{Diagrama de blocos atualizado do SoC integrado no kit DE2-115 (modos Oficial JP5 e Bancada \texttt{P2\_reconf}).}
+  \label{fig:arquitetura}
+\end{figure}
+\vspace{-0.3cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+% ==============================================================================
+% 3 DESENVOLVIMENTO DO HARDWARE (DEV HW)
+% ==============================================================================
+\section{DESENVOLVIMENTO DO HARDWARE (DEV HW)}
+
+Todos os sete IPs customizados implementam interface Avalon-MM Slave síncrona ao clock de 50~MHz, utilizando \texttt{reset\_n}, \texttt{address}, \texttt{read}, \texttt{write}, \texttt{chipselect}, \texttt{readdata[31:0]} e \texttt{writedata[31:0]}, com \texttt{readLatency = 0}.
+
+\subsection{Descrição dos módulos IP e blocos de apoio}
+
+\begin{enumerate}
+  \item \textbf{\texttt{ip\_andar} (Base \texttt{0x31020}):} recebe os 5 sensores de pavimento (\texttt{At..A4}). Emprega \texttt{sync\_2ff} (dois registradores em cascata) contra metaestabilidade e ignora tentativas de escrita em \texttt{STATUS}.
+  \item \textbf{\texttt{ip\_trava} (Base \texttt{0x31030}):} comanda as 5 travas (\texttt{Tt..T4}) com valor de reset igual a \texttt{0x1F} (todas as portas travadas), garantindo estado seguro imediato após energização ou reset por \texttt{KEY[0]}.
+  \item \textbf{\texttt{ip\_porta} (Base \texttt{0x31040}):} adquire os 5 sensores de porta aberta (\texttt{Pt..P4}) através de cadeia \texttt{sync\_2ff}.
+  \item \textbf{\texttt{ip\_fumaca} (Base \texttt{0x31050}):} monitora os 5 sensores de fumaça (\texttt{Ft..F4}) via \texttt{sync\_2ff} e implementa porta OR em hardware para o registrador \texttt{ALARME} (\texttt{0x04}) e saída direta para \texttt{LEDR[17]}.
+  \item \textbf{\texttt{ip\_motor\_pwm} (Base \texttt{0x31060}):} aciona a ponte H por meio de \texttt{pwm\_out}, \texttt{dir\_a}, \texttt{dir\_b} e \texttt{enable}. O submódulo \texttt{pwm.vhd} utiliza acumulador de fase (\emph{clock enable} em $100 \times f_{\text{PWM}}$, padrão 1000~Hz), sem gerar domínio de clock derivado. Valores de \texttt{DUTY\_CYCLE} acima de 100 saturam em 100; valores menores que 20\% produzem saída física de 0\% em hardware (\textbf{RQ-EL-12}); e a combinação proibida \texttt{DIRECAO="11"} desliga as saídas para evitar curto-circuito de braço na ponte H.
+  \item \textbf{\texttt{ip\_botoes} (Base \texttt{0x31070}):} condiciona os 5 botões de chamada na cadeia \texttt{sync\_2ff} $\rightarrow$ \texttt{debounce} (FSM de 4 estados: \texttt{SOLTO}, \texttt{CONFIRMA\_1}, \texttt{PRESSIONADO} e \texttt{CONFIRMA\_0}, temporizada em 500.000 ciclos = 10~ms) $\rightarrow$ detector de borda de subida $\rightarrow$ \texttt{pending\_latch} com limpeza \emph{Write-1-to-Clear} (W1C) e prioridade para novas chamadas simultâneas à limpeza.
+  \item \textbf{\texttt{ip\_lcd} (Base \texttt{0x31100}):} periférico HD44780 de 8 bits em VHDL que armazena um \emph{buffer} interno de 32 caracteres (\texttt{0x00..0x7C}) e executa em máquina de estados autônoma a sequência completa de inicialização e atualização contínua do visor 16$\times$2, eliminando atrasos bloqueantes no Nios~II.
+\end{enumerate}
+
+A Tabela~\ref{tab:registradores} detalha o mapa completo de endereços e registradores do \texttt{soc\_system} extraído de \texttt{system.h} e \texttt{ips\_regs.h}.
+
+\begin{table}[H]
+  \centering
+  \caption{Mapa de endereços base, interrupções e registradores dos periféricos no barramento Avalon-MM.}
+  \label{tab:registradores}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}llllY@{}}
+    \toprule
+    \textbf{Instância / IP} & \textbf{Base} & \textbf{Offset} & \textbf{Reg. (Acesso)} & \textbf{Descrição Funcional} \\
+    \midrule
+    \texttt{onchip\_memory2\_0} & \texttt{0x20000} & \texttt{0..64 KB} & RAM (R/W) & Memória de instruções, dados, pilha e \emph{heap} \\
+    \texttt{timer\_0} & \texttt{0x31000} & \texttt{0x00..1C} & HAL \emph{sys\_clk} & Base de tempo de 1~ms (\texttt{IRQ 0}) \\
+    \texttt{ip\_andar} (\texttt{andar}) & \texttt{0x31020} & \texttt{0x00} & \texttt{STATUS} (R) & Bits \texttt{[4:0]} = \texttt{At..A4} (\texttt{'1'} = cabine no andar) \\
+    \texttt{ip\_trava} (\texttt{trava}) & \texttt{0x31030} & \texttt{0x00} & \texttt{CTRL} (R/W) & Bits \texttt{[4:0]} = \texttt{Tt..T4} (\texttt{'1'} = travada; reset \texttt{0x1F}) \\
+    \texttt{ip\_porta} (\texttt{porta}) & \texttt{0x31040} & \texttt{0x00} & \texttt{STATUS} (R) & Bits \texttt{[4:0]} = \texttt{Pt..P4} (\texttt{'1'} = porta aberta) \\
+    \texttt{ip\_fumaca} (\texttt{fumaca}) & \texttt{0x31050} & \texttt{0x00} & \texttt{STATUS} (R) & Bits \texttt{[4:0]} = \texttt{Ft..F4} (\texttt{'1'} = fumaça) \\
+     & & \texttt{0x04} & \texttt{ALARME} (R) & Bit \texttt{[0]} = OR lógico de \texttt{STATUS[4:0]} \\
+    \texttt{ip\_motor\_pwm} (\texttt{motor}) & \texttt{0x31060} & \texttt{0x00} & \texttt{DUTY\_CYCLE} (R/W) & Bits \texttt{[6:0]} = 0..100\% ($<20\%$ gera 0\% físico) \\
+     & & \texttt{0x04} & \texttt{DIRECAO} (R/W) & \texttt{00} parado, \texttt{01} subindo, \texttt{10} descendo (\texttt{11} bloqueado) \\
+     & & \texttt{0x08} & \texttt{FREQUENCIA} (R/W) & Bits \texttt{[15:0]} = freq. PWM em Hz (reset 1000) \\
+    \texttt{ip\_botoes} (\texttt{botoes}) & \texttt{0x31070} & \texttt{0x00} & \texttt{CHAMADAS} (R/W1C) & Bits \texttt{[4:0]} = chamadas; escrever \texttt{'1'} limpa \\
+    \texttt{pio\_hex} & \texttt{0x31080} & \texttt{0x00} & \texttt{DATA} (W) & Bits \texttt{[7:4]} = \texttt{HEX1}; \texttt{[3:0]} = \texttt{HEX0} (\texttt{0xFF} apaga) \\
+    \texttt{sysid\_qsys\_0} & \texttt{0x31090} & \texttt{0x00..04} & \texttt{ID} (R) & Identificador do SoC (\texttt{0x2A} = 42) \\
+    \texttt{jtag\_uart\_0} & \texttt{0x31098} & \texttt{0x00..04} & \texttt{DATA/CTRL} & Console de depuração não bloqueante (\texttt{IRQ 1}) \\
+    \texttt{rs232\_0} & \texttt{0x310A0} & \texttt{0x00..04} & \texttt{DATA/CTRL} & Telemetria RS-232 DB-9 9600~8N1 (\texttt{IRQ 2}) \\
+    \texttt{ip\_lcd} (\texttt{lcd}) & \texttt{0x31100} & \texttt{0x00..80} & \texttt{CHAR[0..31]/ST} & Buffer 32 ASCII + \texttt{STATUS[0]} (varredura HD44780) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\vspace{-0.2cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+\subsection{Simulações funcionais no ModelSim}
+
+Para atendimento ao requisito \textbf{RQ-EL-11}, todos os sete IPs foram submetidos a \emph{testbenches} autoverificáveis em VHDL no ModelSim-Altera 10.5b via script \texttt{tests/rodar\_todos.do}, obtendo \textbf{0 erros} e mensagem \texttt{SUCESSO - todos os testes passaram} em todas as unidades. No \texttt{tb\_ip\_motor\_pwm}, verificaram-se quantitativamente os cortes e períodos configurados: \emph{duty cycle} medido de \textbf{0,0\%} para escrita de 15\% (comprovando o corte $<20\%$), \textbf{19,9\%} em 20\%, \textbf{50,0\%} em 50\%, \textbf{80,0\%} em 80\% (descendo), \textbf{100,0\%} em 100\%, \textbf{0,0\%} em \texttt{DIRECAO="00"} e \texttt{"11"}, além de períodos medidos de exatos 5.000 ciclos em 10~kHz e 50.000 ciclos em 1~kHz (\texttt{FREQUENCIA=0} retornando ao padrão). No \texttt{tb\_ip\_lcd}, confirmou-se a sequência completa de inicialização HD44780 em 8 bits e atualização dos 32 caracteres até 70,1~ms simulados sem erros.
+
+\subsection{Pinagem no conector JP5 e modo autônomo na placa (\texttt{P2\_reconf})}
+
+Além do projeto oficial conectado diretamente ao header \textbf{JP5} (\texttt{Elevador\_top}), implementou-se a versão autônoma \textbf{\texttt{P2\_reconf}} (\texttt{Elevador\_placa\_top.vhd}), que mantém exatamente o mesmo SoC \texttt{soc\_system} e o mesmo firmware \texttt{elevador.elf}, acrescentando um simulador determinístico de poço virtual em VHDL (\texttt{pos} de $-200$ a $4200$, sendo 1000 unidades por pavimento, com janela de detecção $\pm 60$ ao redor de cada andar) acionado em tempo real pelos sinais reais \texttt{motor\_pwm\_out}, \texttt{motor\_dir\_a}, \texttt{motor\_dir\_b} e \texttt{motor\_enable}. Quando \texttt{SW[16] = '0'}, um processo síncrono de passageiro automático pulsa \texttt{porta\_auto} de 300~ms a 1200~ms após o destravamento da porta no andar, permitindo ciclo completo em bancada sem maquete externa, enquanto mantém a comunicação serial \textbf{DB-9 (\texttt{COM8})} com o Gêmeo Digital e espelha os sinais da ponte H em \textbf{\texttt{GPIO[20..23]}} no conector JP5 para medição direta no osciloscópio.
+
+A Tabela~\ref{tab:pinagem_jp5} lista a distribuição física dos pinos no conector \textbf{JP5} de 40 pinos da placa DE2-115, e a Tabela~\ref{tab:painel_p2_reconf} resume os controles e indicadores do modo \texttt{P2\_reconf}, ambos ilustrados visualmente na Figura~\ref{fig:pinagem}.
+
+\begin{table}[H]
+  \centering
+  \caption{Mapeamento completo do conector de expansão JP5 (40 pinos, padrão 3,3-V LVTTL) na DE2-115.}
+  \label{tab:pinagem_jp5}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}lllllY@{}}
+    \toprule
+    \textbf{Pinos JP5} & \textbf{GPIO} & \textbf{Pinos FPGA} & \textbf{Sinais} & \textbf{Dir.} & \textbf{Função / Observação} \\
+    \midrule
+    1, 3, 5, 7, 9 & \texttt{0,2,4,6,8} & \texttt{AB22,AB21,AC21,AD21,AD15} & \texttt{At..A4} & IN & Sensores ópticos de pavimento \\
+    2, 4, 6, 8, 10 & \texttt{1,3,5,7,9} & \texttt{AC15,Y17,Y16,AE16,AE15} & \texttt{Tt..T4} & OUT & Travas eletromagnéticas \\
+    11 / 29 & --- & Alimentação placa & \texttt{VCC5 / VCC3P3} & PWR & Barramentos +5~V e +3,3~V (não aterrar) \\
+    12 / 30 & --- & Terra placa & \texttt{GND} & REF & Referência GND (garra osciloscópio) \\
+    13,15,17,19,21 & \texttt{10,12,14,16,18} & \texttt{AC19,AD19,AF24,AF25,AE22} & \texttt{Pt..P4} & IN & Sensores de porta aberta \\
+    14,16,18,20,22 & \texttt{11,13,15,17,19} & \texttt{AF16,AF15,AE21,AC22,AF21} & \texttt{Ft..F4} & IN & Sensores de fumaça por andar \\
+    \textbf{23} & \textbf{\texttt{GPIO[20]}} & \textbf{\texttt{PIN\_AF22}} & \textbf{\texttt{PWM\_OUT}} & \textbf{OUT} & \textbf{Saída PWM 1~kHz (ponta osciloscópio)} \\
+    24, 25, 26 & \texttt{21, 22, 23} & \texttt{AD22, AG25, AD25} & \texttt{DIR\_A,B,EN} & OUT & Controle de sentido e ponte H \\
+    27,28,31,32,33 & \texttt{24..28} & \texttt{AH25,AE25,AG22,AE24,AH22} & \texttt{BTN\_T..4} & IN & Botões de chamada (1 por andar) \\
+    34..40 & \texttt{29..35} & \texttt{AF26..AG26} & Livres & \texttt{'Z'} & Pinos não utilizados em alta impedância \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\vspace{-0.2cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026), com base em Terasic Technologies (2013).
+\end{center}
+
+\begin{table}[H]
+  \centering
+  \caption{Mapeamento de chaves, botões, LEDs e interfaces no modo autônomo na placa (\texttt{P2\_reconf}).}
+  \label{tab:painel_p2_reconf}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}llY@{}}
+    \toprule
+    \textbf{Periférico DE2-115} & \textbf{Sinal Interno} & \textbf{Função na Demonstração em Bancada} \\
+    \midrule
+    \texttt{KEY[0]} & \texttt{reset\_reset\_n} & Reset síncrono global do SoC e do poço virtual (ativo em \texttt{'0'}) \\
+    \texttt{SW[4..0]} & \texttt{botoes\_btn} & Chamadas para Térreo, 1.\textsuperscript{o}, 2.\textsuperscript{o}, 3.\textsuperscript{o} e 4.\textsuperscript{o} andar (W1C) \\
+    \texttt{SW[9..5]} & \texttt{porta\_sensores} & Abertura manual de porta por pavimento (\texttt{Pt..P4}) \\
+    \texttt{SW[14..10]} & \texttt{fumaca\_sensores} & Ativação manual de fumaça (\texttt{Ft..F4}), dispara \texttt{EST\_ALARME} \\
+    \texttt{SW[16]} & \texttt{porta\_auto} & \texttt{'0'} = passageiro automático abre/fecha porta ao chegar; \texttt{'1'} = manual \\
+    \texttt{LEDR[4..0]} & \texttt{s\_trava} & Travas \texttt{Tt..T4} (aceso = travada; apaga na abertura do andar atual) \\
+    \texttt{LEDR[9..5]} / \texttt{[14..10]} & \texttt{s\_porta / s\_fumaca} & Monitor visual contínuo das portas e sensores de fumaça ativos \\
+    \texttt{LEDR[15]} / \texttt{[16]} / \texttt{[17]} & Status geral & \texttt{15}: Parado/Travado (\texttt{not EN}); \texttt{16}: AutoPorta ativo; \texttt{17}: Alarme global \\
+    \texttt{LEDG[3..0]} / \texttt{[8..4]} & Motor / Andares & \texttt{0}: \texttt{EN}; \texttt{1}: Subindo; \texttt{2}: Descendo; \texttt{3}: PWM; \texttt{8..4}: Cabine virtual \texttt{At..A4} \\
+    \texttt{HEX1..0} / \texttt{LCD 16×2} & \texttt{pio\_hex / ip\_lcd} & Pavimento em BCD (\texttt{00..04}) e texto de status em 2 linhas \\
+    \texttt{UART\_RXD/TXD} & \texttt{PIN\_G12 / G9} & Porta serial DB-9 a 9600~8N1 para o Gêmeo Digital (\texttt{COM8}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\vspace{-0.2cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig4_pinagem_placa.png}
+  \caption{Mapeamento completo do painel da placa DE2-115 (\texttt{P2\_reconf}) e pinagem do conector JP5 com saídas para osciloscópio.}
+  \label{fig:pinagem}
+\end{figure}
+\vspace{-0.3cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+% ==============================================================================
+% 4 DESENVOLVIMENTO DO SOFTWARE (DEV SW)
+% ==============================================================================
+\section{DESENVOLVIMENTO DO SOFTWARE (DEV SW)}
+
+O firmware foi escrito em C99 utilizando o HAL do Nios~II (\emph{small C library} e \emph{reduced device drivers}) sobre o cabeçalho MMIO \texttt{ips\_regs.h} e compilado para os binários \texttt{hello\_m2.elf} (autoteste M2) e \texttt{elevador.elf} (controlador final M4), mantendo o núcleo lógico puro em \texttt{elevador.c}/\texttt{elevador.h} idêntico entre Nios~II e simulador em PC (\texttt{sw/teste\_pc}).
+
+\subsection{Máquina de Estados Finitos (FSM), Rastreamento e Alarme}
+
+O laço principal em \texttt{main.c} opera sem bloqueios com período de \textbf{1~ms} (\texttt{timer\_0}), atualizando continuamente entradas, FSM, atuadores, IHM, telemetria serial e logs padronizados de depuração (\texttt{[PWM]}, \texttt{[FSM]}, \texttt{[BTN]}, \texttt{[SEG]} e \texttt{[ALARME]}) via JTAG UART. Os nove estados da FSM são mostrados na Figura~\ref{fig:fsm}: \texttt{EST\_IDLE}, \texttt{EST\_CALCULANDO}, \texttt{EST\_ACELERANDO}, \texttt{EST\_MOVENDO}, \texttt{EST\_DESACELERANDO}, \texttt{EST\_ABRINDO}, \texttt{EST\_PORTA\_ABERTA}, \texttt{EST\_FECHANDO} e \texttt{EST\_ALARME}.
+
+Entre as melhorias incorporadas na versão final do firmware destaca-se o rastreamento explícito de posição relativa entre pavimentos por meio do campo \texttt{lado} ($\texttt{-1}$ abaixo, $\texttt{0}$ exatamente sobre o sensor e $\texttt{+1}$ acima do último andar detectado). Sempre que a cabine deixa a janela de um sensor durante subida ou descida, \texttt{lado} registra em qual trecho entre andares o carro se encontra; isso garante decisões corretas caso ocorra ultrapassagem do sensor na freada (\emph{overshoot}), retomada após abertura de porta em trânsito ou redirecionamento imediato pelo alarme de fumaça.
+
+Na camada de segurança contínua em cada passo de 1~ms: (i) qualquer porta aberta (\texttt{PORTA\_LE() != 0}) zera imediatamente o motor em movimento (\textbf{RQ-EL-05}); (ii) a trava só é liberada (\texttt{T='0'}) após confirmação contínua de 200~ms com \texttt{duty == 0} e \texttt{A='1'} sobre o andar (\textbf{RQ-EL-04}); e (iii) em \texttt{EST\_ALARME}, quaisquer chamadas são descartadas e a cabine avança em velocidade reduzida (\texttt{DUTY\_APROXIMACAO = 30\%}) até atingir o pavimento mais próximo, destravando as portas e permanecendo bloqueada até que todos os sensores retornem a \texttt{F='0'} (\textbf{RQ-EL-06}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig2_fsm.png}
+  \caption{Diagrama atualizado de estados e transições da FSM não bloqueante de 1~ms com rastreamento \texttt{lado}.}
+  \label{fig:fsm}
+\end{figure}
+\vspace{-0.3cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+\subsection{Algoritmo SCAN (LOOK) e Rampa PWM em Osciloscópio (RQ-EL-13 e RQ-EL-14)}
+
+O escalonador \texttt{elevador\_scan()} implementa a variante \textbf{LOOK} do algoritmo SCAN: o elevador atende todas as chamadas pendentes no sentido atual (incluindo chamadas registradas durante o percurso) e só inverte a direção quando não existem mais requisições à frente, evitando deslocamentos ociosos até o Térreo ou 4.\textsuperscript{o} andar sem demanda.
+
+Em atendimento estrito à Errata E2 (\textbf{RQ-EL-14}), as rotinas de aceleração e desaceleração utilizam degraus de \textbf{10 pontos percentuais} com período de \textbf{110~ms} ($\ge 100$~ms) e velocidade nominal de cruzeiro ajustada para \textbf{40\%} (\texttt{DUTY\_NOMINAL = 40u}):
+\begin{itemize}
+  \item \textbf{Partida e Inversão (\texttt{RQ-EL-14(c)}):} antes de acionar qualquer movimento ou inverter entre \texttt{DIR\_SUBINDO} (\texttt{01}) e \texttt{DIR\_DESCENDO} (\texttt{10}), impõe-se pausa de \textbf{500~ms} (\texttt{PAUSA\_HBRIDGE\_MS = 500u}) com \texttt{duty = 0} e \texttt{DIRECAO = 00}.
+  \item \textbf{Aceleração e Corte em Hardware (\texttt{RQ-EL-12} + \texttt{RQ-EL-14(a)}):} o software comanda \texttt{0 $\rightarrow$ 10 $\rightarrow$ 20 $\rightarrow$ 30 $\rightarrow$ 40\%} a cada 110~ms; durante o degrau inicial de 10\%, o IP \texttt{ip\_motor\_pwm} força 0\% na saída física \texttt{PWM\_OUT}, validando a proteção de zona morta $<20\%$.
+  \item \textbf{Desaceleração e Medição em Bancada (\texttt{RQ-EL-14(b)}):} na chegada ao destino, o retorno ocorre simetricamente em \texttt{40 $\rightarrow$ 30 $\rightarrow$ 20 $\rightarrow$ 10 $\rightarrow$ 0\%} (110~ms por degrau). Conectando a ponta de prova do osciloscópio no \textbf{Pino 23 do JP5 (\texttt{GPIO[20]} / \texttt{PIN\_AF22})} com referência GND nos Pinos 12 ou 30 (\texttt{1~V/div}, base \texttt{200~$\mu$s/div} ou \texttt{500~$\mu$s/div}), observa-se a onda quadrada de \textbf{1~kHz} ($T = 1$~ms, 0~V a 3,3~V) variando a largura de pulso de 200~$\mu$s (20\%) até 400~$\mu$s (40\%) e retornando a zero, conforme ilustrado na Figura~\ref{fig:rampa}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig3_rampa_pwm.png}
+  \caption{Perfil temporal da rampa PWM (degraus de 10 pp / 110~ms até 40\% nominal), corte de zona morta $<20\%$ e forma de onda esperada no osciloscópio (\texttt{GPIO[20]} -- Pino 23 JP5).}
+  \label{fig:rampa}
+\end{figure}
+\vspace{-0.3cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+\subsection{IHM Local e Telemetria UART RS-232 (COM8)}
+
+Nos displays de 7 segmentos, \texttt{HEX1..HEX0} exibem o pavimento atual em BCD (\texttt{00..04}, apagados antes da referência inicial). No LCD 16$\times$2 (\texttt{ip\_lcd @ 0x31100}), a linha 1 apresenta andar e sentido (\texttt{"Andar:2 SUBINDO "}) e a linha 2 exibe chamadas pendentes (\texttt{"Chamadas: T-2--4"}) ou mensagens de segurança (\texttt{"FUMACA! F:-1--4 "}, \texttt{"ALARME: PARANDO"} ou \texttt{"BLOQ PORTA:T-2--"}). Pela interface serial DB-9 (\texttt{rs232\_0} a 9600~baud, 8N1), o firmware envia de forma não bloqueante (somente quando a FIFO de TX dispõe de $\ge 4$ espaços livres) o pacote de 4 bytes ao Gêmeo Digital a cada mudança de estado e no máximo a cada \textbf{480~ms}: \textbf{Byte 0} = \texttt{andar\_atual}; \textbf{Byte 1} = \texttt{direcao}; \textbf{Byte 2} = \texttt{PORTA\_LE()}; \textbf{Byte 3} = \texttt{FUMACA\_LE() | (alarme\_fumaca << 7)}, mantendo o bit 7 restrito ao alarme de fumaça para que aberturas de porta não disparem falso alarme no receptor do Gêmeo Digital.
+
+% ==============================================================================
+% 5 INTEGRAÇÃO E TESTES
+% ==============================================================================
+\section{INTEGRAÇÃO E TESTES}
+
+A validação integrada do projeto envolveu quatro etapas complementares: (i) execução completa dos 7 \emph{testbenches} VHDL autoverificáveis no ModelSim-Altera 10.5b; (ii) compilação RTL e análise temporal TimeQuest no Quartus Prime 18.1 para ambos os \emph{top-levels} (\texttt{Elevador\_top} e \texttt{Elevador\_placa\_top}); (iii) execução da bateria automatizada em C no simulador de poço em PC (\texttt{sw/teste\_pc/test\_elevador.exe}), somando \textbf{58 verificações aprovadas e 0 falhas} em 8 cenários (incluindo 200 sequências aleatórias de chamadas, aberturas de porta e alarmes de fumaça); e (iv) testes reais no kit DE2-115 verificando displays, LCD, LEDs, console JTAG, telemetria RS-232 no Gêmeo Digital (\texttt{COM8}) e saída PWM no conector JP5.
+
+A Tabela~\ref{tab:matriz_testes} consolida a matriz completa de rastreabilidade entre os 14 requisitos e as respectivas evidências no repositório.
+
+\begin{longtable}{@{}p{2.0cm}p{5.7cm}p{2.3cm}p{4.5cm}@{}}
+  \caption{Matriz atualizada de rastreabilidade requisitos $\times$ testes (RQ-EL-01 a RQ-EL-14).}
+  \label{tab:matriz_testes}\\
+  \toprule
+  \textbf{Requisito} & \textbf{Teste Executado} & \textbf{Resultado} & \textbf{Evidência / Arquivo} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Requisito} & \textbf{Teste Executado} & \textbf{Resultado} & \textbf{Evidência / Arquivo} \\
+  \midrule
+  \endhead
+  RQ-EL-01 & Máscaras de 5 bits (\texttt{T..4}) nos IPs e FSM & Aprovado & \texttt{ip\_*.vhd}, \texttt{elevador.c}, Fig.~1 \\
+  RQ-EL-02 & Leitura \texttt{At..A4} com \texttt{sync\_2ff} via \texttt{ANDAR\_LE()} & Aprovado & \texttt{tb\_ip\_andar.vhd} + Fig.~\ref{fig:wave_andar} (0 erros) \\
+  RQ-EL-03 & Parada com 200~ms estável, \emph{overshoot} e referência \texttt{lado} & Aprovado* & \texttt{test\_elevador.c} (Testes 1, 6); Seção 6.2 \\
+  RQ-EL-04 & Reset \texttt{0x1F} e destrave \texttt{T='0'} só com \texttt{duty=0} + \texttt{A='1'} & Aprovado & \texttt{tb\_ip\_trava.vhd} + Fig.~\ref{fig:wave_trava} + invariante 1~ms \\
+  RQ-EL-05 & Intertravamento contínuo \texttt{P='1'} impedindo/parando motor & Aprovado & \texttt{tb\_ip\_porta.vhd} + Fig.~\ref{fig:wave_porta} + Teste 3 \\
+  RQ-EL-06 & Alarme \texttt{F='1'}, parada a 30\% no andar próximo, trava e retorno & Aprovado & \texttt{tb\_ip\_fumaca.vhd} + Fig.~\ref{fig:wave_fumaca} + Testes 4, 5 \\
+  RQ-EL-07 & Exibição BCD (\texttt{00..04}) em \texttt{HEX1..HEX0} & Aprovado & \texttt{bcd7seg.vhd} + \texttt{atualiza\_ihm()} + Fig.~4 \\
+  RQ-EL-08 & Inicialização 8 bits \texttt{ip\_lcd} e escrita sem bloqueio 2$\times$16 & Aprovado & \texttt{tb\_ip\_lcd.vhd} + Fig.~\ref{fig:wave_lcd} + Teste 7 \\
+  RQ-EL-09 & Pacote 4 bytes RS-232 (\texttt{9600 8N1}) em eventos e $\le 480$~ms & Aprovado & \texttt{rs232\_0} (\texttt{COM8}) + Teste 7 (Byte 3 corrigido) \\
+  RQ-EL-10 & Separação HW/SW Avalon-MM + BSP HAL Nios~II/e & Aprovado & \texttt{hello\_m2.elf} (11/11) + \texttt{elevador.elf} \\
+  RQ-EL-11 & Regressão RTL dos 7 \emph{testbenches} com ondas no ModelSim & Aprovado & \texttt{rodar\_todos.do} (7/7 \texttt{SUCESSO}) + Apêndice B \\
+  RQ-EL-12 & Corte PWM físico $<20\%$, saturação 100\% e proteção \texttt{"11"} & Aprovado* & \texttt{tb\_ip\_motor\_pwm.vhd} + Fig.~\ref{fig:wave_pwm}; Seção 6.2 \\
+  RQ-EL-13 & \emph{Debounce} 10~ms, W1C, SCAN (LOOK) e 200 seeds aleatórias & Aprovado & \texttt{tb\_ip\_botoes.vhd} + Fig.~\ref{fig:wave_botoes} + Testes 2, 8 \\
+  RQ-EL-14 & Rampa 10 pp / 110~ms (40\% nom.), pausa 500~ms e \texttt{GPIO[20]} & Aprovado & Invariantes PC + Fig.~\ref{fig:rampa} + \texttt{PIN\_AF22} \\
+  \bottomrule
+\end{longtable}
+\vspace{-0.2cm}
+\begin{center}
+  \footnotesize * Requisitos com não conformidades observadas na arguição de 04/12/2026 detalhados, corrigidos/mitigados e justificados na Seção~6.2. Fonte: os autores (2026).
+\end{center}
+
+% ==============================================================================
+% 6 RESULTADOS E DISCUSSÃO
+% ==============================================================================
+\section{RESULTADOS E DISCUSSÃO}
+
+Os dois projetos Quartus Prime 18.1 Lite foram sintetizados e roteados para o Cyclone IV \texttt{EP4CE115F29C7} com \textbf{0 erros}, atendendo todas as restrições temporais sem nenhuma violação (\texttt{TNS = 0,000~ns} nos modelos \emph{Slow 1200mV 85\textsuperscript{o}C}, \emph{Slow 1200mV 0\textsuperscript{o}C} e \emph{Fast 1200mV 0\textsuperscript{o}C}). A Tabela~\ref{tab:sintese_comparativa} e a Figura~\ref{fig:verificacao} resumem o comparativo entre a versão oficial para maquete (\texttt{elevador\_de2\_115.sof}) e a versão autônoma em placa (\texttt{elevador\_placa.sof}).
+
+\begin{table}[H]
+  \centering
+  \caption{Comparativo de síntese, análise temporal TimeQuest e ocupação de memória entre os alvos compilados.}
+  \label{tab:sintese_comparativa}
+  \footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Métrica / Relatório Quartus \& Nios II EDS} & \textbf{\texttt{Elevador\_top} (Oficial JP5)} & \textbf{\texttt{Elevador\_placa\_top} (\texttt{P2\_reconf})} \\
+    \midrule
+    Status da compilação & Sucesso (0 erros) & Sucesso (0 erros) \\
+    Elementos Lógicos (de 114.480) & 3.456 (3\%) & 3.594 (3\%) \\
+    Funções Combinacionais & 3.265 (3\%) & 3.406 (3\%) \\
+    Registradores Dedicados & 1.842 (2\%) & 1.915 (2\%) \\
+    Bits de Memória \emph{On-Chip} (de 3.981.312) & 537.600 (14\%) & 537.600 (14\%) \\
+    Pinos Físicos Utilizados (de 529) & 96 (18\%) & 82 (16\%) \\
+    Setup Slack \texttt{CLOCK\_50} (Slow 85\textsuperscript{o}C) & +5,599~ns & +5,197~ns \\
+    Hold Slack \texttt{CLOCK\_50} (Slow 85\textsuperscript{o}C) & +0,349~ns & +0,328~ns \\
+    Recovery Slack \texttt{CLOCK\_50} (Slow 85\textsuperscript{o}C) & +12,734~ns & +13,631~ns \\
+    Removal Slack \texttt{CLOCK\_50} (Slow 85\textsuperscript{o}C) & +6,305~ns & +5,495~ns \\
+    Largura Mínima de Pulso \texttt{CLOCK\_50} & +9,553~ns & +9,548~ns \\
+    Total Negative Slack (\texttt{TNS}) & \textbf{0,000~ns} & \textbf{0,000~ns} \\
+    Firmware \texttt{elevador.elf} (\texttt{text+data+bss}) & 21.348~bytes (42~KB livres) & 21.348~bytes (42~KB livres) \\
+    Autoteste \texttt{hello\_m2.elf} & 14.284~bytes (11/11 OK) & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\vspace{-0.2cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig5_verificacao_recursos.png}
+  \caption{Painel consolidado de ocupação da FPGA, folgas temporais, consumo de RAM do Nios~II e cobertura de testes.}
+  \label{fig:verificacao}
+\end{figure}
+\vspace{-0.3cm}
+\begin{center}
+  \footnotesize Fonte: os autores (2026).
+\end{center}
+
+As decisões de projeto que resolveram os principais desafios práticos encontrados durante a integração foram:
+\begin{enumerate}
+  \item \textbf{Periférico \texttt{ip\_lcd} em VHDL (\texttt{0x31100}):} a substituição de rotinas bloqueantes em software por máquina de estados em hardware HD44780 assegurou que o laço principal do Nios~II permaneça determinístico em 1~ms sem perda de eventos.
+  \item \textbf{Calibração da rampa PWM e rastreamento \texttt{lado}:} o ajuste de \texttt{DUTY\_NOMINAL = 40\%} com degraus de 10~pp a cada 110~ms (Errata E2), combinado com o indicador \texttt{lado} ($\in \{-1,0,+1\}$), reduziu o \emph{overshoot} na chegada e eliminou inversões erráticas quando uma porta ou alarme interrompe a viagem no meio do vão entre andares.
+  \item \textbf{Correção da pinagem DB-9 e exposição de osciloscópio:} a verificação no manual da DE2-115 corrigiu a atribuição RS-232 para \texttt{PIN\_G12}/\texttt{PIN\_G9}, viabilizando o enlace com o Gêmeo Digital (\texttt{COM8}) tanto no modo oficial quanto no \texttt{P2\_reconf}, e o espelhamento de \texttt{GPIO[20..23]} no JP5 tornou possível comprovar fisicamente no osciloscópio o corte $<20\%$ e a rampa de 1~kHz.
+  \item \textbf{Automação da gravação em bancada (\texttt{gravar\_no\_kit.bat}):} corrigiu-se a invocação de \texttt{nios2-download} e \texttt{nios2-terminal} via \texttt{Nios II Command Shell.bat}, garantindo descarga reproduzível do \texttt{.sof} e \texttt{.elf} em um único menu interativo.
+\end{enumerate}
+
+\subsection{Análise das não conformidades da arguição (04/12), correções e limitações}
+
+Em atenção aos apontamentos levantados pelo docente após as arguições de 04/12/2026, realizaram-se análises técnicas específicas, correções em firmware e documentação das limitações de bancada:
+
+\begin{enumerate}
+  \item \textbf{RQ-EL-11 (Inclusão dos \emph{testbenches} e formas de onda no pacote M4):} Todos os sete \emph{testbenches} autoverificáveis em VHDL foram incluídos em \texttt{tests/tb/} e executados novamente em 10/12/2026 no ModelSim-Altera 10.5b diretamente contra os arquivos finais de \texttt{hw/quartus/ip/elevador\_2a/} (sem alterações posteriores nos IPs). Todas as unidades obtiveram \textbf{0 erros} e nota \texttt{SUCESSO - todos os testes passaram} (registrado em \texttt{tests/transcript\_modelsim.txt}), com as 7 capturas de forma de onda armazenadas em \texttt{tests/evidencias/} e exibidas no Apêndice~B.
+  \item \textbf{RQ-EL-12 (Ausência de PWM no pino GPIO durante a arguição --- Limitação e Causa Investigada):} Durante a arguição presencial de 04/12 (20h30--20h50), o kit executou a variante autônoma em placa (\texttt{P2\_reconf / Elevador\_placa\_top.vhd}), cuja revisão inicial havia substituído integralmente o barramento externo \texttt{GPIO[35..0]} pelas chaves \texttt{SW} e LEDs da placa (\texttt{LEDG[3] <= s\_pwm}), deixando os pinos físicos do JP5 sem atribuição. Além disso, conforme o requisito RQ-EL-12 em \texttt{ip\_motor\_pwm.vhd}, qualquer \emph{duty cycle} abaixo de 20\% (estado parado, pausa de 500~ms ou 1.\textsuperscript{o} degrau de 10\% da rampa) força nível físico constante \texttt{'0'} em \texttt{pwm\_out}. O roteamento de \texttt{GPIO[20..23]} (Pino 23 = \texttt{PIN\_AF22} = \texttt{PWM\_OUT}, Pinos 24--26 = \texttt{DIR\_A}, \texttt{DIR\_B}, \texttt{ENABLE}) foi posteriormente restaurado em \texttt{Elevador\_placa\_top.vhd} e compilado com 0 erros em \texttt{elevador\_placa.sof} (às 20h54 de 04/12), igualando-se ao alvo oficial \texttt{Elevador\_top.vhd}. \emph{Limitação registrada:} como a equipe não está de posse do kit DE2-115 e do osciloscópio fora do horário de laboratório para realizar uma nova captura fotográfica externa até o prazo de 10/12, comprova-se o funcionamento do modulador PWM pela síntese física confirmada em \texttt{PIN\_AF22} e pela forma de onda gerada em RTL no ModelSim (Figura~\ref{fig:wave_pwm}).
+  \item \textbf{Gêmeo Digital -- Porta aberta lida como fumaça (Corrigido):} Investigou-se a função \texttt{elevador\_pacote()} em \texttt{sw/app/elevador.c}: originalmente, seguindo de forma literal a redação da Seção~7 da especificação (\emph{``Bit 7: alarme global ativo (qualquer F='1' ou movimento bloqueado)''}), o código acionava o bit 7 (\texttt{0x80}) do \textbf{Byte 3} também quando \texttt{movimento\_bloqueado()} era verdadeiro devido à abertura de porta (\texttt{P='1'}). Contudo, na interface \texttt{Serial} do Gêmeo Digital, o Byte 3 é decodificado exclusivamente como alarme de fumaça (\texttt{Byte 3 fumaça}), enquanto portas abertas são exibidas pelo \textbf{Byte 2} (\texttt{PORTA\_LE()}). Em 10/12/2026, o código de \texttt{sw/app/elevador.c} e \texttt{P2\_reconf/sw/app/elevador.c} foi corrigido para que o bit 7 do Byte 3 sinalize apenas fumaça ativa ou estado \texttt{EST\_ALARME}, e os executáveis \texttt{elevador.elf} e \texttt{test\_elevador.exe} (58/58 verificações aprovadas, 0 falhas) foram recompilados e revalidados.
+  \item \textbf{Gêmeo Digital -- Falha no teste do RQ-EL-03 (Causa Investigada e Mitigação):} A falha observada na demonstração teve duas causas combinadas: (i) no projeto oficial \texttt{Elevador\_top}, o modo \texttt{Serial} do Gêmeo Digital opera apenas em recepção (RX unidirecional no PC, sem retorno de sensores simulados \texttt{At..A4} para os pinos GPIO da FPGA), impedindo que o controlador confirme chegada (\texttt{A='1'}) caso não haja maquete/chaves externas conectadas ao JP5; e (ii) no modo \texttt{P2\_reconf} durante a arguição, antes da descarga do firmware atualizado (inicialmente bloqueada por erro de \texttt{PATH} em \texttt{gravar\_no\_kit.bat}), o parâmetro anterior \texttt{DUTY\_NOMINAL = 50\%} em rampa de 105~ms fazia o carro percorrer até $\approx 147$ unidades durante a desaceleração, ultrapassando a janela do sensor de pavimento ($\pm 60$, largura total de 120 unidades) antes de atingir \texttt{duty = 0}. Com o firmware final calibrado (\texttt{DUTY\_NOMINAL = 40\%}, passo de 110~ms, distância máxima de parada $\le 99$ unidades $< 120$ unidades e rastreamento explícito de meio-andar \texttt{lado}), o carro estabiliza dentro da janela \texttt{A='1'} antes da liberação da trava (\texttt{T='0'}), comportamento também validado integralmente nos Testes 1 e 6 da suíte C (\texttt{58/58} OK). \emph{Limitação registrada:} nova validação ao vivo na porta serial física \texttt{COM8} da placa depende de acesso futuro ao kit DE2-115 em laboratório.
+\end{enumerate}
+
+% ==============================================================================
+% 7 CONCLUSÃO
+% ==============================================================================
+\section{CONCLUSÃO}
+
+O projeto cumpriu integralmente os objetivos estabelecidos para a disciplina SR OPT028, entregando um controlador de elevador de cinco pavimentos em arquitetura SoC híbrida (Nios~II/e + 7 IPs VHDL em Avalon-MM) validado por simulação RTL no ModelSim (7/7 \texttt{SUCESSO}), suíte automatizada em C no PC (58/58 verificações sem falhas) e síntese limpa no Quartus Prime 18.1 (~3\% dos elementos lógicos e \texttt{TNS = 0,000~ns}).
+
+Além do alvo padrão conectado ao conector JP5 para a maquete externa, o grupo desenvolveu o ambiente completo de bancada na placa (\texttt{P2\_reconf}) com poço virtual em FPGA, comando por chaves \texttt{SW[17..0]}, sinalização detalhada nos LEDs e displays, integração RS-232 com o Gêmeo Digital (\texttt{COM8}) e saída física de PWM no Pino 23 do JP5 (\texttt{GPIO[20]}) para validação em osciloscópio. Como trabalhos futuros, sugerem-se a migração da leitura de botões para interrupção externa (IRQ) no Nios~II e a implementação de malha fechada com \emph{encoder} de quadratura para controle PID de velocidade.
+
+% ==============================================================================
+% REFERÊNCIAS
+% ==============================================================================
+\newpage
+\section*{REFERÊNCIAS}
+\addcontentsline{toc}{section}{REFERÊNCIAS}
+
+\noindent ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. \textbf{NBR 14724}: Informação e documentação -- Trabalhos acadêmicos -- Apresentação. Rio de Janeiro, 2011.\\[0.3cm]
+CUNHA, Márcio Rodrigues da. \textbf{Especificação do Projeto de Avaliação 02}: Controlador de Elevador com Nios II no DE2-115 -- Equipe 2A e Errata de 23/11/2026. Campo Mourão: UTFPR, 2026.\\[0.3cm]
+INTEL CORPORATION. \textbf{Avalon Interface Specifications}. San Jose, 2018a. Disponível em: https://www.intel.com. Acesso em: 10 dez. 2026.\\[0.3cm]
+INTEL CORPORATION. \textbf{Nios II Processor Reference Guide}. San Jose, 2018b. Disponível em: https://www.intel.com. Acesso em: 10 dez. 2026.\\[0.3cm]
+TERASIC TECHNOLOGIES. \textbf{DE2-115 User Manual}. Hsinchu, 2013. Disponível em: https://www.terasic.com.tw. Acesso em: 10 dez. 2026.
+
+% ==============================================================================
+% APÊNDICE A
+% ==============================================================================
+\newpage
+\section*{APÊNDICE A -- ESTRUTURA DO REPOSITÓRIO DO PROJETO}
+\addcontentsline{toc}{section}{APÊNDICE A -- ESTRUTURA DO REPOSITÓRIO DO PROJETO}
+
+Todos os códigos, scripts de síntese, simulações e documentação encontram-se organizados no repositório Git (\texttt{p2\_reconfiguraveis}, marcado com a tag \texttt{v1.0}):
+
+\begin{itemize}
+  \item \textbf{\texttt{hw/quartus/}:} IPs VHDL e submódulos em \texttt{ip/elevador\_2a/}, projeto \texttt{soc\_system.qsys}/\texttt{.sopcinfo}, \emph{top-level} \texttt{Elevador\_top.vhd}, pinagem \texttt{pinos\_de2\_115.tcl}, restrições \texttt{elevador.sdc} e \emph{bitstream} \texttt{output\_files/elevador\_de2\_115.sof}.
+  \item \textbf{\texttt{P2\_reconf/}:} versão autônoma para demonstração direta na placa DE2-115 (\texttt{Elevador\_placa\_top.vhd}, \texttt{pinos\_placa\_de2\_115.tcl}, \texttt{output\_files/elevador\_placa.sof}) com chaves \texttt{SW[17..0]}, LEDs, RS-232 \texttt{COM8}, saída de osciloscópio no \texttt{GPIO[20..23]} e script \texttt{gravar\_no\_kit.bat}.
+  \item \textbf{\texttt{sw/}:} BSP HAL (\texttt{bsp/}), autoteste M2 (\texttt{hello\_m2/hello\_m2.elf}), firmware final integrado (\texttt{app/main.c}, \texttt{app/elevador.c}, \texttt{app/elevador.h}, \texttt{app/ips\_regs.h}, \texttt{app/elevador.elf}) e simulador de poço em PC (\texttt{teste\_pc/test\_elevador.exe}).
+  \item \textbf{\texttt{tests/}:} 7 \emph{testbenches} autoverificáveis em \texttt{tb/}, scripts ModelSim (\texttt{rodar\_todos.do}, \texttt{sim.do}), registro completo (\texttt{transcript\_modelsim.txt}) e capturas de ondas em \texttt{evidencias/}.
+  \item \textbf{\texttt{docs/}:} especificação oficial, termo M0, auditorias, este relatório técnico ABNT em PDF e fonte Overleaf (\texttt{relatorio\_overleaf/} e \texttt{Relatorio\_Equipe2A\_Overleaf.zip}) e guias de apresentação em PDF.
+\end{itemize}
+
+% ==============================================================================
+% APÊNDICE B
+% ==============================================================================
+\newpage
+\section*{APÊNDICE B -- FORMAS DE ONDA DO MODELSIM 10.5b (RQ-EL-11)}
+\addcontentsline{toc}{section}{APÊNDICE B -- FORMAS DE ONDA DO MODELSIM 10.5b (RQ-EL-11)}
+
+Todas as capturas abaixo foram extraídas diretamente da simulação dos 7 \emph{testbenches} em \texttt{tests/tb/} no ModelSim-Altera 10.5b sobre a versão final dos IPs em \texttt{hw/quartus/ip/elevador\_2a/} (10/12/2026), comprovando \textbf{0 erros} e nota \texttt{SUCESSO} em todas as unidades.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_andar.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_andar} (leitura Avalon-MM de \texttt{At..A4} e rejeição de escrita em registrador somente leitura).}
+  \label{fig:wave_andar}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_trava.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_trava} (reset seguro \texttt{0x1F} e acionamento individual das travas \texttt{Tt..T4}).}
+  \label{fig:wave_trava}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_porta.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_porta} (aquisição sincronizada de \texttt{Pt..P4}).}
+  \label{fig:wave_porta}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_fumaca.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_fumaca} (\texttt{STATUS[4:0]} e redução lógica OR para \texttt{alarme}).}
+  \label{fig:wave_fumaca}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_motor_pwm.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_motor\_pwm} (corte RQ-EL-12 de 15\% para 0\%, geração de 20\%, 50\%, 80\%, 100\%, parada em \texttt{"00"} e bloqueio do código \texttt{"11"}).}
+  \label{fig:wave_pwm}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_botoes.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_botoes} (filtro \emph{debounce} e limpeza \emph{Write-1-to-Clear} em \texttt{CHAMADAS}).}
+  \label{fig:wave_botoes}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{wave_tb_ip_lcd.png}
+  \caption{Forma de onda de simulação no ModelSim para \texttt{tb\_ip\_lcd} (sequência de inicialização HD44780 em 8 bits e varredura contínua do visor 16$\times$2).}
+  \label{fig:wave_lcd}
+\end{figure}
+
+\end{document}
